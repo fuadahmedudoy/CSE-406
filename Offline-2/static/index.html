@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Website Fingerprinting</title>
+    <!-- Pico CSS - minimal CSS framework -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+    <!-- Alpine.js - minimal reactive framework -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        body {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #1a1a1a;
+            color: #ffffff;
+        }
+        
+        .button-group {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+        
+        .button-group button {
+            background-color: #0066cc;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.25rem;
+            font-weight: bold;
+        }
+        
+        .button-group button:disabled {
+            background-color: #666;
+            cursor: not-allowed;
+        }
+        
+        .results-table {
+            margin: 0 auto;
+            width: 100%;
+        }        
+        
+        .alert-success {
+            background-color: #d4edda;
+            border-color: #c3e6cb;
+            color: #155724;
+            padding: 1rem;
+            border-radius: 0.375rem;
+            margin: 1rem 0;
+        }
+        
+        .alert-error {
+            background-color: #f8d7da;
+            border-color: #f5c6cb;
+            color: #721c24;
+            padding: 1rem;
+            border-radius: 0.375rem;
+            margin: 1rem 0;
+        }
+        
+        .heatmap-container {
+            margin: 2rem 0;
+        }
+        
+        .heatmap-item {
+            background-color: #2a2a2a;
+            border: 1px solid #444;
+            border-radius: 0.375rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .heatmap-item img {
+            width: 100%;
+            height: auto;
+            border-radius: 0.25rem;
+            border: 2px solid #555;
+        }
+        
+        .heatmap-stats {
+            font-size: 0.9rem;
+            color: #ccc;
+            margin-top: 0.5rem;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #ffffff;
+        }
+        
+        h2 {
+            color: #ffffff;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <main class="container" x-data="app()">
+        <h1>CSE406: Website Fingerprinting</h1>
+        
+        <div class="button-group">
+            <button @click="collectLatencyData()" :disabled="isCollecting">Collect Latency Data</button>
+            <button @click="collectTraceData()" :disabled="isCollecting">Collect trace</button>
+            <button @click="predictWebsite()" :disabled="isCollecting">Predict website</button>
+            <button @click="downloadTraces()" :disabled="isCollecting">Download traces</button>
+            <button @click="refreshResults()" :disabled="isCollecting">Refresh results</button>
+            <button @click="clearResults()" :disabled="isCollecting">Clear all results</button>
+        </div>
+        
+        <div x-show="status" role="alert" x-text="status" 
+             :class="{'alert-success': !statusIsError, 'alert-error': statusIsError}"></div>
+        
+        <div x-show="latestPrediction" class="alert-success" style="text-align:center; font-size:1.2em;">
+            Predicted Website: <span x-text="latestPrediction"></span>
+        </div>
+        
+        <!-- Latency Results Table -->
+        <template x-if="latencyResults && !showingTraces">
+            <div class="results-container">
+                <h2>Latency Results</h2>
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>N (Cache Lines)</th>
+                            <th>Median Access Latency (ms)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template x-for="(time, n) in latencyResults" :key="n">
+                            <tr>
+                                <td x-text="parseInt(n).toLocaleString()"></td>
+                                <td x-text="time.toFixed(4)"></td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+        </template>
+        
+        <!-- Trace Heatmaps -->
+        <template x-if="heatmaps.length > 0">
+            <div class="heatmap-container">
+                <p x-text="traceMessage"></p>
+                <h2>Trace Heatmaps</h2>
+                <template x-for="(heatmap, index) in heatmaps" :key="index">
+                    <div class="heatmap-item">
+                        <img :src="heatmap.image" :alt="`Heatmap ${index + 1}`">
+                        <div class="heatmap-stats" x-text="heatmap.statsText"></div>
+                    </div>
+                </template>
+            </div>
+        </template>
+    </main>
+
+    <script src="index.js"></script>
+</body>
+</html>
